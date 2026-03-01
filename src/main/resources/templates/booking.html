@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Passenger Details | RailBook Premium</title>
+
+    <link rel="stylesheet" th:href="@{/css/bootstrap.min.css}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css"/>
+
+    <style>
+        :root {
+            --primary: #003580;
+            --secondary: #ffb703;
+            --success: #28a745;
+            --bg-body: #f4f7fa;
+            --dark-blue: #001f4d;
+        }
+
+        body { font-family: 'Poppins', sans-serif; background-color: var(--bg-body); padding-top: 90px; }
+
+        /* --- NAVIGATION --- */
+        .navbar { background: var(--primary) !important; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+
+        /* --- STEPPER --- */
+        .stepper-wrapper {
+            display: flex; justify-content: space-between; margin-bottom: 40px;
+            background: white; padding: 25px; border-radius: 15px;
+        }
+        .step { text-align: center; flex: 1; color: #ccc; font-weight: 600; }
+        .step.active { color: var(--primary); }
+        .step i { display: block; font-size: 1.5rem; margin-bottom: 5px; }
+
+        /* --- DYNAMIC SUMMARY CARD --- */
+        .summary-card {
+            background: linear-gradient(135deg, var(--primary), var(--dark-blue));
+            color: white; border-radius: 15px; padding: 30px; margin-bottom: 30px;
+            box-shadow: 0 10px 25px rgba(0,53,128,0.2);
+        }
+        .train-id-badge { background: var(--secondary); color: #000; padding: 4px 12px; border-radius: 5px; font-weight: 700; }
+
+        /* --- PASSENGER FORM --- */
+        .passenger-container {
+            background: white; border-radius: 15px; padding: 30px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.05); border: 1px solid #eef0f2;
+        }
+        .passenger-row {
+            background: #fff; border: 1px solid #dee2e6; border-radius: 12px;
+            padding: 25px; margin-bottom: 20px; position: relative; transition: 0.3s;
+        }
+        .passenger-row:hover { border-color: var(--primary); transform: translateX(5px); }
+        .remove-passenger {
+            position: absolute; top: 12px; right: 12px; color: #dc3545; cursor: pointer;
+        }
+
+        /* --- FARE SIDEBAR --- */
+        .fare-sidebar {
+            background: white; border-radius: 15px; padding: 25px;
+            position: sticky; top: 110px; box-shadow: 0 10px 30px rgba(0,0,0,0.05);
+        }
+        .fare-row { display: flex; justify-content: space-between; margin-bottom: 12px; font-size: 0.9rem; }
+        .fare-total { font-size: 1.8rem; font-weight: 700; color: var(--dark-blue); }
+
+        .btn-proceed {
+            background: var(--secondary); color: #000; font-weight: 700;
+            border: none; width: 100%; padding: 15px; border-radius: 10px;
+            transition: 0.3s;
+        }
+        .btn-proceed:hover { background: #e5a502; transform: translateY(-3px); }
+
+        footer { background: #0a0e12; color: #888; padding: 60px 0 30px; margin-top: 50px; }
+        .footer-link { color: #888; text-decoration: none; font-size: 0.85rem; display: block; margin-bottom: 10px; transition: 0.3s; }
+        .footer-link:hover { color: white; padding-left: 5px; }
+    </style>
+</head>
+<body>
+
+    <nav class="navbar navbar-expand-lg navbar-dark fixed-top">
+        <div class="container">
+            <a class="navbar-brand fw-bold" th:href="@{/index}">
+                <i class="fas fa-train-subway text-warning me-2"></i>RAILBOOK
+            </a>
+            <div class="collapse navbar-collapse">
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item"><a class="nav-link" th:href="@{/index}">Home</a></li>
+                    <li class="nav-item"><a class="nav-link" th:href="@{/search}">Find Trains</a></li>
+                    <li class="nav-item"><a class="nav-link" th:href="@{/pnr}">PNR Status</a></li>
+                </ul>
+                <div class="ms-lg-3">
+                    <a th:href="@{/profile}">
+                        <img src="https://ui-avatars.com/api/?name=Tirth+Shah&background=ffb703&color=fff" class="rounded-circle border border-2 border-warning" width="38">
+                    </a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container my-4">
+        
+        <div class="stepper-wrapper animate__animated animate__fadeInDown">
+            <div class="step active"><i class="fas fa-user-edit"></i>Details</div>
+            <div class="step"><i class="fas fa-eye"></i>Review</div>
+            <div class="step"><i class="fas fa-credit-card"></i>Payment</div>
+            <div class="step"><i class="fas fa-check-circle"></i>Finish</div>
+        </div>
+
+        <div class="row">
+            <div class="col-lg-8">
+                <div class="summary-card animate__animated animate__fadeInLeft">
+                    <div class="row align-items-center">
+                        <div class="col-md-7">
+                            <span class="train-id-badge mb-2" id="display-trainNo">TRAIN: --</span>
+                            <h3 class="fw-bold mb-1" id="display-trainName">LOADING TRAIN...</h3>
+                            <p class="mb-0 opacity-75">Route: Ahmedabad (ADI) <i class="fas fa-long-arrow-alt-right mx-2"></i> Mumbai (MMCT)</p>
+                        </div>
+                        <div class="col-md-5 text-md-end">
+                            <div class="h5 mb-0 fw-bold">Sunday, 08 Feb 2026</div>
+                            <div class="opacity-75">Class: <span id="display-class">--</span> | Quota: General</div>
+                        </div>
+                    </div>
+                </div>
+
+                <form th:action="@{/payment}" method="POST" id="bookingMasterForm">
+                    <div class="passenger-container">
+                        <div class="d-flex justify-content-between align-items-center mb-4">
+                            <h5 class="fw-bold text-primary mb-0"><i class="fas fa-users me-2"></i>Passenger Information</h5>
+                            <button type="button" class="btn btn-sm btn-outline-primary fw-bold" onclick="addPassengerRow()">
+                                <i class="fas fa-plus-circle me-1"></i>Add Passenger
+                            </button>
+                        </div>
+
+                        <div id="passengerFieldsList">
+                            <div class="passenger-row" id="p-row-1">
+                                <div class="row g-3">
+                                    <div class="col-md-5">
+                                        <label class="form-label">PASSENGER NAME</label>
+                                        <input type="text" name="pName[]" class="form-control" placeholder="Full Name" required>
+                                    </div>
+                                    <div class="col-md-2">
+                                        <label class="form-label">AGE</label>
+                                        <input type="number" name="pAge[]" class="form-control" placeholder="Age" required min="1">
+                                    </div>
+                                    <div class="col-md-3">
+                                        <label class="form-label">GENDER</label>
+                                        <select class="form-select">
+                                            <option>Male</option><option>Female</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-2">
+                                        <label class="form-label">BERTH</label>
+                                        <select class="form-select">
+                                            <option>Lower</option><option>Upper</option><option>Side Lower</option>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mt-4 mb-5">
+                        <button type="submit" class="btn btn-proceed shadow-lg">PROCEED TO PAYMENT <i class="fas fa-arrow-right ms-2"></i></button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="col-lg-4">
+                <div class="fare-sidebar animate__animated animate__fadeInRight">
+                    <h5 class="fw-bold mb-4 border-bottom pb-2">Fare Summary</h5>
+                    <div class="fare-row">
+                        <span>Ticket Fare (x<span id="pCountText">1</span>)</span>
+                        <span class="fw-bold">₹<span id="baseFareText">0</span></span>
+                    </div>
+                    <div class="fare-row">
+                        <span>Convenience Fee</span>
+                        <span class="fw-bold">₹35</span>
+                    </div>
+                    <div class="fare-row text-danger small">
+                        <span>GST (5%)</span>
+                        <span class="fw-bold">₹<span id="gstText">0</span></span>
+                    </div>
+                    <hr>
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span class="fw-bold">Total Payable</span>
+                        <div class="fare-total">₹<span id="totalFareText">0</span></div>
+                    </div>
+                    
+                    <div class="mt-4 p-3 rounded bg-light border">
+                        <h6 class="fw-bold small mb-2 text-primary"><i class="fas fa-shield-check me-2"></i>Secure Gateway</h6>
+                        <p class="mb-0 text-muted" style="font-size: 0.7rem;">Your transaction is protected by 256-bit SSL encryption.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        <div class="container text-center text-md-start">
+            <div class="row g-4">
+                <div class="col-lg-4">
+                    <h5 class="text-warning fw-bold">RAILBOOK PORTAL</h5>
+                    <p class="small">The ultimate destination for fast and secure Indian Railway bookings.</p>
+                </div>
+                <div class="col-md-4">
+                    <h6 class="text-white fw-bold">Links</h6>
+                    <a th:href="@{/search}" class="footer-link">Search Trains</a>
+                    <a th:href="@{/pnr}" class="footer-link">PNR Status</a>
+                    <a th:href="@{/profile}" class="footer-link">My Account</a>
+                </div>
+                <div class="col-md-4 text-md-end">
+                    <h6 class="text-white fw-bold">Follow Us</h6>
+                    <div class="d-flex justify-content-md-end gap-3 fs-4 mt-2">
+                        <i class="fab fa-facebook"></i><i class="fab fa-instagram"></i><i class="fab fa-twitter"></i>
+                    </div>
+                </div>
+            </div>
+            <hr class="border-secondary mt-5"><p class="text-center small">© 2026 RailBook | Tirth Shah</p>
+        </div>
+    </footer>
+
+    <script th:src="@{/js/jquery.min.js}"></script>
+    <script>
+        let pCount = 1;
+        let perPersonFare = 0;
+
+        // LOGIC: URL Parameter Parser
+        $(document).ready(function() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const tName = urlParams.get('trainName') || "Express Train";
+            const tNo = urlParams.get('trainNo') || "00000";
+            const tClass = urlParams.get('class') || "SL";
+            perPersonFare = parseInt(urlParams.get('fare')) || 500;
+
+            // Update UI with URL Data
+            $('#display-trainName').text(tName);
+            $('#display-trainNo').text("TRAIN: " + tNo);
+            $('#display-class').text(tClass);
+
+            updateFare();
+        });
+
+        function addPassengerRow() {
+            if(pCount >= 6) return alert("Max 6 passengers allowed.");
+            pCount++;
+            const row = $('#p-row-1').clone().attr('id', 'p-row-' + pCount);
+            row.find('input').val('');
+            row.prepend('<span class="remove-passenger" onclick="removeP('+pCount+')"><i class="fas fa-times-circle"></i></span>');
+            $('#passengerFieldsList').append(row);
+            updateFare();
+        }
+
+        function removeP(id) {
+            $(`#p-row-${id}`).remove();
+            pCount--;
+            updateFare();
+        }
+
+        function updateFare() {
+            const base = pCount * perPersonFare;
+            const gst = base * 0.05;
+            const total = base + gst + 35;
+
+            $('#pCountText').text(pCount);
+            $('#baseFareText').text(base.toLocaleString());
+            $('#gstText').text(gst.toLocaleString());
+            $('#totalFareText').text(Math.round(total).toLocaleString());
+        }
+    </script>
+</body>
+</html>

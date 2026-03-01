@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <!-- ================= META ================= -->
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RailBook | My Bookings</title>
+
+    <!-- ================= CSS ================= -->
+<link rel="stylesheet" th:href="@{/css/main.css}">
+<script th:src="@{/js/main.js}" defer></script>
+    
+
+    <!-- ================= FONT ================= -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+</head>
+
+<body>
+
+<!-- =====================================================
+     HEADER / NAVBAR
+===================================================== -->
+<header class="navbar">
+    <div class="navbar-container">
+        <div class="logo">
+            Rail<span>Book</span>
+        </div>
+        <nav class="nav-menu">
+                    
+
+<a href="/index" target="_blank">Home (index)</a>
+<a href="/search" target="_blank">Search Trains</a>
+<a href="/train-details" target="_blank">Train Details</a>
+    <a href="/booking" target="_blank">Booking Page</a>
+    <a href="/payment" target="_blank">Payment Page</a>
+    <a href="/profile" target="_blank">My Bookings / Profile</a>
+    <a href="/pnr" target="_blank">PNR Status</a>
+    
+    <a href="/about" target="_blank">About Us</a>
+
+        
+        </nav>
+
+        <div class="nav-auth">
+            <span class="user-name">Welcome, User</span>
+            <a href="login.html" class="btn-outline">Logout</a>
+        </div>
+    </div>
+</header>
+
+<!-- =====================================================
+     PROFILE DASHBOARD
+===================================================== -->
+<section class="profile-container">
+
+    <!-- ================= SIDEBAR ================= -->
+    <aside class="profile-sidebar">
+        <h3>My Account</h3>
+        <ul>
+            <li class="active">My Bookings</li>
+            <li>Profile Details</li>
+            <li>Saved Passengers</li>
+            <li>Payment Methods</li>
+        </ul>
+    </aside>
+
+    <!-- ================= MAIN CONTENT ================= -->
+    <div class="profile-content">
+
+        <h2>My Bookings</h2>
+
+        <!-- ================= TABS ================= -->
+        <div class="booking-tabs">
+            <button class="tab active">Upcoming Trips</button>
+            <button class="tab">Past Trips</button>
+            <button class="tab">Cancelled</button>
+        </div>
+
+        <!-- ================= UPCOMING BOOKINGS ================= -->
+        <div class="booking-list">
+
+            <!-- BOOKING CARD -->
+            <div class="booking-card">
+                <div class="booking-header">
+                    <h3>Rajdhani Express (12951)</h3>
+                    <span class="status confirmed">CONFIRMED</span>
+                </div>
+
+                <div class="booking-details">
+                    <p><strong>PNR:</strong> 4567891230</p>
+                    <p><strong>Route:</strong> Mumbai → Delhi</p>
+                    <p><strong>Date:</strong> 20 Aug 2026</p>
+                    <p><strong>Class:</strong> AC</p>
+                    <p><strong>Seat:</strong> B1 / 23</p>
+                </div>
+
+                <div class="booking-actions">
+                    <button class="btn-small">Print Ticket</button>
+                    <button class="btn-outline">Cancel Booking</button>
+                </div>
+            </div>
+
+            <!-- BOOKING CARD -->
+            <div class="booking-card">
+                <div class="booking-header">
+                    <h3>Shatabdi Express (12009)</h3>
+                    <span class="status confirmed">CONFIRMED</span>
+                </div>
+
+                <div class="booking-details">
+                    <p><strong>PNR:</strong> 9988776655</p>
+                    <p><strong>Route:</strong> Ahmedabad → Jaipur</p>
+                    <p><strong>Date:</strong> 05 Sep 2026</p>
+                    <p><strong>Class:</strong> Sleeper</p>
+                    <p><strong>Seat:</strong> S3 / 41</p>
+                </div>
+
+                <div class="booking-actions">
+                    <button class="btn-small">Print Ticket</button>
+                    <button class="btn-outline">Cancel Booking</button>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- ================= PROFILE DETAILS ================= -->
+        <div class="profile-section">
+            <h2>Profile Details</h2>
+
+            <div class="profile-card">
+                <p><strong>Name:</strong> Rahul Sharma</p>
+                <p><strong>Email:</strong> rahul@example.com</p>
+                <p><strong>Mobile:</strong> +91 98765 43210</p>
+                <button class="btn-outline">Edit Profile</button>
+            </div>
+        </div>
+
+        <!-- ================= SAVED PASSENGERS ================= -->
+        <div class="profile-section">
+            <h2>Saved Passengers</h2>
+
+            <div class="profile-card">
+                <p>Rahul Sharma (32, Male)</p>
+                <p>Priya Sharma (28, Female)</p>
+                <button class="btn-outline">Manage Passengers</button>
+            </div>
+        </div>
+
+    </div>
+
+</section>
+
+<!-- =====================================================
+     FOOTER
+===================================================== -->
+<footer class="footer">
+    <div class="footer-grid">
+        <div>
+            <h3>RailBook</h3>
+            <p>Your personal dashboard for train bookings.</p>
+        </div>
+
+        <div>
+            <h4>Quick Links</h4>
+            <a href="index.html">Home</a>
+            <a href="search.html">Book Tickets</a>
+            <a href="pnr.html">PNR Status</a>
+            <a href="about.html">Contact</a>
+        </div>
+
+        <div>
+            <h4>Support</h4>
+            <p>Email: support@railbook.com</p>
+            <p>Phone: +91 98765 43210</p>
+        </div>
+    </div>
+
+    <p class="copyright">
+        © 2026 RailBook. All rights reserved.
+    </p>
+</footer>
+
+<!-- ================= JS ================= -->
+<
+
+
+</body>
+</html>

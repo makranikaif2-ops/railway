@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PNR Status & Live Tracking | RailBook Premium</title>
+
+    <link rel="stylesheet" th:href="@{/css/bootstrap.min.css}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css"/>
+
+    <style>
+        /* --- DENSE CSS ARCHITECTURE --- */
+        :root {
+            --primary: #003580; --secondary: #ffb703; --success: #28a745;
+            --danger: #dc3545; --info: #17a2b8; --dark-blue: #001f4d;
+            --bg-soft: #f0f2f5; --glass: rgba(255, 255, 255, 0.95);
+        }
+
+        body { font-family: 'Poppins', sans-serif; background-color: var(--bg-soft); padding-top: 85px; }
+
+        /* Navigation Architecture */
+        .navbar { background: var(--primary) !important; box-shadow: 0 4px 12px rgba(0,0,0,0.1); border-bottom: 2px solid var(--secondary); }
+        .nav-link { font-weight: 500; color: #fff !important; text-transform: uppercase; font-size: 0.85rem; margin: 0 10px; }
+
+        /* PNR Search Box */
+        .pnr-search-wrapper {
+            background: linear-gradient(135deg, var(--primary), var(--dark-blue));
+            padding: 50px 0; color: white; border-radius: 0 0 40px 40px; margin-bottom: 40px;
+        }
+        .pnr-input-card {
+            background: white; border-radius: 15px; padding: 10px;
+            display: flex; box-shadow: 0 15px 35px rgba(0,0,0,0.2);
+            max-width: 600px; margin: 0 auto;
+        }
+        .pnr-input-card input { border: none; padding: 15px; flex-grow: 1; font-size: 1.1rem; font-weight: 600; outline: none; }
+        .btn-check-pnr { background: var(--secondary); color: black; font-weight: 700; border: none; padding: 0 30px; border-radius: 10px; transition: 0.3s; }
+        .btn-check-pnr:hover { background: #e5a502; transform: scale(1.05); }
+
+        /* Digital Ticket Logic */
+        .ticket-main {
+            background: white; border-radius: 20px; overflow: hidden;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.05); border: 1px solid #eef0f2;
+            margin-bottom: 30px;
+        }
+        .ticket-header { background: #f8f9fa; padding: 25px 35px; border-bottom: 2px dashed #dee2e6; position: relative; }
+        .ticket-header::before, .ticket-header::after {
+            content: ''; position: absolute; bottom: -15px; width: 30px; height: 30px;
+            background: var(--bg-soft); border-radius: 50%;
+        }
+        .ticket-header::before { left: -15px; } .ticket-header::after { right: -15px; }
+
+        /* Trip Stepper Logic */
+        .trip-stepper { position: relative; padding: 20px 0; }
+        .trip-line { position: absolute; left: 15px; top: 0; bottom: 0; width: 3px; background: #e9ecef; }
+        .trip-point { position: relative; padding-left: 50px; margin-bottom: 40px; }
+        .trip-point::before {
+            content: ''; position: absolute; left: 6px; top: 5px; width: 20px; height: 20px;
+            background: white; border: 4px solid var(--primary); border-radius: 50%; z-index: 2;
+        }
+        .trip-point.active::before { background: var(--success); border-color: #c3e6cb; }
+
+        /* Status Badges */
+        .badge-confirmed { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; padding: 8px 15px; border-radius: 8px; font-weight: 700; }
+        
+        /* Footer Sitemap */
+        footer { background: var(--dark-blue); color: #cbd5e0; padding: 80px 0 40px; margin-top: 60px; }
+        .footer-link { color: #a0aec0; text-decoration: none; font-size: 0.85rem; display: block; margin-bottom: 12px; transition: 0.3s; }
+        .footer-link:hover { color: #fff; padding-left: 8px; }
+
+        /* --- ANIMATIONS --- */
+        .loading-shimmer { background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%); background-size: 200% 100%; animation: shimmer 1.5s infinite; }
+        @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+    </style>
+</head>
+<body>
+
+    <nav class="navbar navbar-expand-lg navbar-dark fixed-top">
+        <div class="container">
+            <a class="navbar-brand fw-bold fs-3" th:href="@{/index}">
+                <i class="fas fa-train-subway text-warning me-2"></i>RAIL<span class="text-warning">BOOK</span>
+            </a>
+            <button class="navbar-toggler border-0" data-bs-toggle="collapse" data-bs-target="#pnrNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="pnrNav">
+                <ul class="navbar-nav mx-auto">
+                    <li class="nav-item"><a class="nav-link" th:href="@{/index}">Home</a></li>
+                    <li class="nav-item"><a class="nav-link" th:href="@{/search}">Find Trains</a></li>
+                    <li class="nav-item"><a class="nav-link active" th:href="@{/pnr}">PNR Status</a></li>
+                    <li class="nav-item"><a class="nav-link" th:href="@{/train-details}">Schedules</a></li>
+                </ul>
+                <div class="d-flex align-items-center gap-3">
+                    <a th:href="@{/profile}" class="text-white text-decoration-none">
+                        <img src="https://ui-avatars.com/api/?name=Tirth+Shah&background=ffb703&color=fff" class="rounded-circle border border-2 border-warning" width="40">
+                    </a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="pnr-search-wrapper animate__animated animate__fadeIn">
+        <div class="container text-center">
+            <h2 class="fw-bold mb-3">Check PNR Status</h2>
+            <p class="mb-4 opacity-75">Enter your 10-digit PNR number to get live booking & trip status</p>
+            <div class="pnr-input-card">
+                <input type="text" id="pnrNumber" maxlength="10" placeholder="Enter PNR Number (Ex: 4251678902)">
+                <button class="btn-check-pnr" onclick="fetchPnrStatus()">FETCH STATUS</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="container my-5">
+        <div class="row g-4">
+            
+            <div class="col-lg-8">
+                <div id="pnr-result-area" class="d-none animate__animated animate__fadeInUp">
+                    <div class="ticket-main">
+                        <div class="ticket-header d-flex justify-content-between align-items-center">
+                            <div>
+                                <span class="badge bg-primary mb-2">PNR: 4251678902</span>
+                                <h4 class="fw-bold text-primary mb-0">MUMBAI RAJDHANI (12952)</h4>
+                            </div>
+                            <div class="text-end">
+                                <span class="badge-confirmed"><i class="fas fa-check-circle me-2"></i>CNF / Confirmed</span>
+                            </div>
+                        </div>
+                        <div class="card-body p-4">
+                            <div class="row text-center mb-4">
+                                <div class="col-4">
+                                    <div class="h3 fw-bold mb-0">22:10</div>
+                                    <div class="small fw-bold">ADI | Ahmedabad</div>
+                                </div>
+                                <div class="col-4">
+                                    <div class="text-muted small">06h 25m Journey</div>
+                                    <i class="fas fa-train text-primary fa-2x"></i>
+                                    <div class="small fw-bold">08 Feb 2026</div>
+                                </div>
+                                <div class="col-4">
+                                    <div class="h3 fw-bold mb-0">04:35</div>
+                                    <div class="small fw-bold">MMCT | Mumbai</div>
+                                </div>
+                            </div>
+                            
+                            <h6 class="fw-bold border-bottom pb-2 mb-3"><i class="fas fa-users me-2"></i>Passenger Details</h6>
+                            <div class="table-responsive">
+                                <table class="table table-bordered">
+                                    <thead class="bg-light">
+                                        <tr>
+                                            <th>#</th>
+                                            <th>Name</th>
+                                            <th>Age / Gender</th>
+                                            <th>Coach</th>
+                                            <th>Berth</th>
+                                            <th>Status</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                            <td>1</td>
+                                            <td class="fw-bold">Tirth Shah</td>
+                                            <td>21 / M</td>
+                                            <td>B3</td>
+                                            <td>42 (Lower)</td>
+                                            <td class="text-success fw-bold">Confirmed</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="empty-pnr" class="text-center py-5">
+                    <img src="https://cdn-icons-png.flaticon.com/512/2633/2633908.png" width="120" class="opacity-25 mb-3">
+                    <h5 class="text-muted">Enter a PNR number to see your trip details</h5>
+                </div>
+            </div>
+
+            <div class="col-lg-4">
+                <div class="card border-0 shadow-sm rounded-20 p-4 sticky-top" style="top: 100px;">
+                    <h5 class="fw-bold mb-4 border-bottom pb-2">Live Trip Progress</h5>
+                    
+                    <div class="trip-stepper">
+                        <div class="trip-line"></div>
+                        
+                        <div class="trip-point active">
+                            <div class="fw-bold">Ahmedabad Jn (ADI)</div>
+                            <div class="small text-success fw-bold">Departed: 22:15</div>
+                            <div class="extra-small text-muted">Platform 1</div>
+                        </div>
+
+                        <div class="trip-point active">
+                            <div class="fw-bold">Vadodara Jn (BRC)</div>
+                            <div class="small text-success fw-bold">Departed: 23:55</div>
+                            <div class="extra-small text-muted">Platform 2</div>
+                        </div>
+
+                        <div class="trip-point">
+                            <div class="fw-bold">Surat (ST)</div>
+                            <div class="small text-primary fw-bold">Estimated: 01:45</div>
+                            <div class="extra-small text-muted">Upcoming Stop</div>
+                        </div>
+
+                        <div class="trip-point">
+                            <div class="fw-bold">Mumbai Central (MMCT)</div>
+                            <div class="small text-muted">Expected: 04:35</div>
+                            <div class="extra-small text-muted">Final Destination</div>
+                        </div>
+                    </div>
+                    
+                    <button class="btn btn-outline-primary w-100 fw-bold mt-2">
+                        <i class="fas fa-map-marked-alt me-2"></i>VIEW LIVE MAP
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        <div class="container">
+            <div class="row g-5">
+                <div class="col-lg-4">
+                    <h5 class="text-warning fw-bold mb-4">RAILBOOK PORTAL</h5>
+                    <p class="small">Enterprise-grade railway management system designed for speed and reliability. Track your PNR, book tickets, and manage payments in one click.</p>
+                </div>
+                <div class="col-6 col-md-2">
+                    <h6 class="text-white fw-bold mb-4">RESOURCES</h6>
+                    <ul class="list-unstyled">
+                        <li><a th:href="@{/search}" class="footer-link">Search Trains</a></li>
+                        <li><a th:href="@{/pnr}" class="footer-link">PNR Status</a></li>
+                        <li><a th:href="@{/train-details}" class="footer-link">Schedules</a></li>
+                    </ul>
+                </div>
+                <div class="col-6 col-md-2">
+                    <h6 class="text-white fw-bold mb-4">USER SPACE</h6>
+                    <ul class="list-unstyled">
+                        <li><a th:href="@{/profile}" class="footer-link">My Profile</a></li>
+                        <li><a th:href="@{/payment}" class="footer-link">Wallet</a></li>
+                        <li><a th:href="@{/booking}" class="footer-link">My Bookings</a></li>
+                    </ul>
+                </div>
+                <div class="col-6 col-md-2">
+                    <h6 class="text-white fw-bold mb-4">LEGAL</h6>
+                    <ul class="list-unstyled">
+                        <li><a th:href="@{/login}" class="footer-link">Sign In</a></li>
+                        <li><a th:href="@{/signup}" class="footer-link">Sign Up</a></li>
+                        <li><a th:href="@{/about}" class="footer-link">About Us</a></li>
+                    </ul>
+                </div>
+            </div>
+            <hr class="border-secondary mt-5 mb-4">
+            <div class="text-center small opacity-50">&copy; 2026 RailBook Portal | Designed for Excellence by Tirth Shah.</div>
+        </div>
+    </footer>
+
+    <script th:src="@{/js/jquery.min.js}"></script>
+    <script th:src="@{/js/bootstrap.min.js}"></script>
+
+    <script>
+        /**
+         * LOGIC: PNR Status Fetcher Simulation
+         * This function simulates a call to the railway database.
+         */
+        function fetchPnrStatus() {
+            const pnr = $('#pnrNumber').val();
+            const btn = $('.btn-check-pnr');
+
+            if(pnr.length < 10) {
+                alert("Please enter a valid 10-digit PNR number.");
+                return;
+            }
+
+            // UI: Loading State
+            btn.html('<span class="spinner-border spinner-border-sm me-2"></span>SEARCHING...');
+            btn.prop('disabled', true);
+
+            // Simulation: 1.5s delay
+            setTimeout(() => {
+                $('#empty-pnr').addClass('d-none');
+                $('#pnr-result-area').removeClass('d-none');
+                btn.html('FETCH STATUS');
+                btn.prop('disabled', false);
+
+                // Scroll to result
+                $('html, body').animate({
+                    scrollTop: $("#pnr-result-area").offset().top - 120
+                }, 800);
+            }, 1500);
+        }
+
+        // Logic: Enable "Enter" key for PNR search
+        $('#pnrNumber').keypress(function (e) {
+            if (e.which == 13) {
+                fetchPnrStatus();
+                return false;
+            }
+        });
+    </script>
+</body>
+</html>

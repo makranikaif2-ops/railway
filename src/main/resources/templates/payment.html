@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Secure Payment Gateway | RailBook Premium</title>
+
+    <link rel="stylesheet" th:href="@{/css/bootstrap.min.css}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css"/>
+
+    <style>
+        /* --- DENSE CSS ARCHITECTURE --- */
+        :root {
+            --primary: #003580; --secondary: #ffb703; --success: #28a745;
+            --danger: #dc3545; --dark-blue: #001f4d; --bg-soft: #f4f7f6;
+            --glass: rgba(255, 255, 255, 0.98);
+        }
+
+        body { font-family: 'Poppins', sans-serif; background-color: var(--bg-soft); padding-top: 85px; }
+
+        /* Navigation Architecture */
+        .navbar { background: var(--primary) !important; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+        .nav-link { font-weight: 500; color: #fff !important; font-size: 0.85rem; margin: 0 10px; text-transform: uppercase; }
+
+        /* Payment Logic Containers */
+        .payment-card { background: #fff; border-radius: 20px; padding: 40px; box-shadow: 0 10px 30px rgba(0,0,0,0.05); border: 1px solid #edf2f7; }
+        .payment-method-item {
+            border: 2px solid #f1f4f8; border-radius: 12px; padding: 20px; cursor: pointer;
+            transition: 0.3s; margin-bottom: 15px; display: flex; align-items: center;
+        }
+        .payment-method-item:hover { border-color: var(--primary); background: #f8fbff; }
+        .payment-method-item.active { border-color: var(--primary); background: #ebf8ff; font-weight: 700; }
+        .payment-method-item i { font-size: 1.5rem; width: 40px; color: var(--primary); }
+
+        /* Transaction Summary Logic */
+        .txn-summary { background: #fff; border-radius: 20px; padding: 30px; border: 1px solid #edf2f7; position: sticky; top: 110px; }
+        .fare-row { display: flex; justify-content: space-between; margin-bottom: 12px; font-size: 0.9rem; }
+        .total-payable { font-size: 1.8rem; font-weight: 700; color: var(--dark-blue); }
+
+        /* Forms UI */
+        .form-label { font-weight: 700; font-size: 0.75rem; color: var(--primary); text-transform: uppercase; letter-spacing: 0.5px; }
+        .form-control { height: 50px; border-radius: 10px; border: 1px solid #e2e8f0; }
+        .btn-confirm { background: var(--success); color: #fff; font-weight: 700; border: none; width: 100%; padding: 16px; border-radius: 12px; transition: 0.3s; }
+        .btn-confirm:hover { background: #218838; transform: translateY(-3px); box-shadow: 0 10px 20px rgba(40,167,69,0.2); }
+
+        /* Progress Stepper */
+        .step-indicator { display: flex; justify-content: space-between; margin-bottom: 40px; background: #fff; padding: 20px; border-radius: 15px; }
+        .step { text-align: center; flex: 1; font-weight: 600; color: #cbd5e0; font-size: 0.8rem; }
+        .step.active { color: var(--primary); }
+        .step.done { color: var(--success); }
+
+        footer { background: var(--dark-blue); color: #a0aec0; padding: 70px 0 30px; margin-top: 80px; }
+        .footer-link { color: #888; text-decoration: none; font-size: 0.85rem; display: block; margin-bottom: 10px; }
+    </style>
+</head>
+<body>
+
+    <nav class="navbar navbar-expand-lg navbar-dark fixed-top">
+        <div class="container">
+            <a class="navbar-brand fw-bold fs-3" th:href="@{/index}">
+                <i class="fas fa-shield-alt text-warning me-2"></i>RAIL<span class="text-warning">BOOK</span>
+            </a>
+            <div class="collapse navbar-collapse">
+                <ul class="navbar-nav mx-auto">
+                    <li><a class="nav-link" th:href="@{/index}">Home</a></li>
+                    <li><a class="nav-link" th:href="@{/search}">Find Trains</a></li>
+                    <li><a class="nav-link" th:href="@{/pnr}">PNR Status</a></li>
+                </ul>
+                <div class="ms-lg-3">
+                    <a th:href="@{/profile}">
+                        <img src="https://ui-avatars.com/api/?name=Tirth+Shah&background=ffb703&color=fff" class="rounded-circle border border-2 border-warning" width="38">
+                    </a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container my-4">
+        
+        <div class="step-indicator shadow-sm animate__animated animate__fadeInDown">
+            <div class="step done"><i class="fas fa-check-circle d-block mb-1"></i>Details</div>
+            <div class="step done"><i class="fas fa-check-circle d-block mb-1"></i>Review</div>
+            <div class="step active"><i class="fas fa-credit-card d-block mb-1"></i>Payment</div>
+            <div class="step"><i class="far fa-circle d-block mb-1"></i>Confirm</div>
+        </div>
+
+        <div class="row">
+            <div class="col-lg-8">
+                <div class="payment-card animate__animated animate__fadeInLeft">
+                    <h5 class="fw-bold text-primary mb-4 border-bottom pb-2">CHOOSE PAYMENT METHOD</h5>
+                    
+                    <div class="row">
+                        <div class="col-md-5 border-end">
+                            <div class="payment-method-item active" onclick="switchMethod('upi', this)">
+                                <i class="fas fa-mobile-alt"></i>
+                                <div><div class="small fw-bold">UPI Payment</div><small class="text-muted">GPay, PhonePe, Paytm</small></div>
+                            </div>
+                            <div class="payment-method-item" onclick="switchMethod('card', this)">
+                                <i class="fas fa-credit-card"></i>
+                                <div><div class="small fw-bold">Credit/Debit Card</div><small class="text-muted">Visa, Mastercard, RuPay</small></div>
+                            </div>
+                            <div class="payment-method-item" onclick="switchMethod('net', this)">
+                                <i class="fas fa-university"></i>
+                                <div><div class="small fw-bold">Net Banking</div><small class="text-muted">All Indian Banks</small></div>
+                            </div>
+                        </div>
+
+                        <div class="col-md-7 ps-md-4">
+                            <div id="upi-form" class="method-form">
+                                <label class="form-label">ENTER UPI ID</label>
+                                <div class="input-group mb-3">
+                                    <input type="text" class="form-control" placeholder="user@upi">
+                                    <button class="btn btn-primary px-4">Verify</button>
+                                </div>
+                                <p class="small text-muted"><i class="fas fa-info-circle me-1"></i> A request will be sent to your UPI app.</p>
+                                <div class="text-center py-4">
+                                    <img src="https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=RAILBOOK-TIRTH-SHAH" class="img-fluid border p-2 rounded shadow-sm">
+                                    <div class="small mt-2 fw-bold">Scan QR to pay</div>
+                                </div>
+                            </div>
+
+                            <div id="card-form" class="method-form d-none">
+                                <div class="mb-3">
+                                    <label class="form-label">CARD NUMBER</label>
+                                    <input type="text" class="form-control" placeholder="xxxx xxxx xxxx xxxx">
+                                </div>
+                                <div class="row g-3">
+                                    <div class="col-6">
+                                        <label class="form-label">EXPIRY DATE</label>
+                                        <input type="text" class="form-control" placeholder="MM/YY">
+                                    </div>
+                                    <div class="col-6">
+                                        <label class="form-label">CVV</label>
+                                        <input type="password" class="form-control" placeholder="***">
+                                    </div>
+                                </div>
+                                <div class="mt-3">
+                                    <label class="form-label">NAME ON CARD</label>
+                                    <input type="text" class="form-control" placeholder="Full Name">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-4 animate__animated animate__fadeInUp">
+                    <button class="btn btn-confirm shadow" id="mainPayBtn" onclick="processPayment()">
+                        COMPLETE TRANSACTION <i class="fas fa-lock ms-2"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div class="col-lg-4">
+                <div class="txn-summary animate__animated animate__fadeInRight">
+                    <h5 class="fw-bold mb-4 border-bottom pb-2">ORDER SUMMARY</h5>
+                    
+                    <div class="mb-4">
+                        <div class="badge bg-primary mb-2" id="out-trainNo">TRAIN: --</div>
+                        <h6 class="fw-bold text-dark mb-1" id="out-trainName">--</h6>
+                        <p class="small text-muted"><span id="out-class">--</span> | 08 Feb 2026</p>
+                    </div>
+
+                    <div class="fare-row"><span>Passenger(s)</span><span id="out-pcount" class="fw-bold">1</span></div>
+                    <div class="fare-row"><span>Ticket Amount</span><span id="out-base" class="fw-bold">₹0</span></div>
+                    <div class="fare-row"><span>Conv. Fee</span><span class="fw-bold">₹35</span></div>
+                    <div class="fare-row"><span>Taxes (GST)</span><span id="out-tax" class="fw-bold">₹0</span></div>
+                    <hr>
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span class="fw-bold">TOTAL PAYABLE</span>
+                        <div class="total-payable" id="out-total">₹0</div>
+                    </div>
+
+                    <div class="mt-4 p-3 rounded bg-light border text-center">
+                        <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/c/cb/UPI-Logo-vector.svg/1200px-UPI-Logo-vector.svg.png" height="20" class="mb-2">
+                        <p class="mb-0 text-muted" style="font-size: 0.7rem;">Your payment is processed via safe IRCTC authorized gateway.</p>
+                    </div>
+
+                    <div class="mt-3 text-center">
+                        <a th:href="@{/booking}" class="text-muted small text-decoration-none"><i class="fas fa-chevron-left me-1"></i>Back to Details</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        <div class="container">
+            <div class="row g-5">
+                <div class="col-lg-4">
+                    <h5 class="text-warning fw-bold mb-4">RAILBOOK PORTAL</h5>
+                    <p class="small">The ultimate enterprise-grade Indian Railways booking experience. Integrated with real-time tracking, secure payments, and dynamic scheduling.</p>
+                </div>
+                <div class="col-6 col-md-2">
+                    <h6 class="text-white fw-bold mb-4">CONNECTIVITY</h6>
+                    <ul class="list-unstyled">
+                        <li><a th:href="@{/search}" class="footer-link">Search Engine</a></li>
+                        <li><a th:href="@{/pnr}" class="footer-link">PNR Tracker</a></li>
+                        <li><a th:href="@{/train-details}" class="footer-link">Schedules</a></li>
+                    </ul>
+                </div>
+                <div class="col-6 col-md-2">
+                    <h6 class="text-white fw-bold mb-4">USER SPACE</h6>
+                    <ul class="list-unstyled">
+                        <li><a th:href="@{/profile}" class="footer-link">My Profile</a></li>
+                        <li><a th:href="@{/payment}" class="footer-link">Wallet & Refunds</a></li>
+                        <li><a th:href="@{/booking}" class="footer-link">My Bookings</a></li>
+                    </ul>
+                </div>
+                <div class="col-6 col-md-2">
+                    <h6 class="text-white fw-bold mb-4">PLATFORM</h6>
+                    <ul class="list-unstyled">
+                        <li><a th:href="@{/login}" class="footer-link">Account Sign-in</a></li>
+                        <li><a th:href="@{/signup}" class="footer-link">New Registration</a></li>
+                        <li><a th:href="@{/about}" class="footer-link">Our Company</a></li>
+                    </ul>
+                </div>
+            </div>
+            <hr class="border-secondary mt-5 mb-4">
+            <div class="text-center small opacity-50">&copy; 2026 RailBook Portal | Designed for Excellence by Tirth Shah.</div>
+        </div>
+    </footer>
+
+    <script th:src="@{/js/jquery.min.js}"></script>
+    <script th:src="@{/js/bootstrap.min.js}"></script>
+
+    <script>
+        /**
+         * LOGIC: Dynamic State Parser
+         * Reads data from URL and populates the payment summary
+         */
+        $(document).ready(function() {
+            const params = new URLSearchParams(window.location.search);
+            
+            // Populate Train Data
+            $('#out-trainName').text(params.get('trainName') || 'EXPRESS TRAIN');
+            $('#out-trainNo').text("TRAIN: " + (params.get('trainNo') || '00000'));
+            $('#out-class').text(params.get('class') || 'SL');
+
+            // Calculation Logic
+            const baseFare = parseInt(params.get('fare')) || 500;
+            const pCount = parseInt(params.get('pCount')) || 1; // Passed from booking page
+            const totalBase = baseFare * pCount;
+            const tax = Math.round(totalBase * 0.05);
+            const finalTotal = totalBase + tax + 35;
+
+            $('#out-pcount').text(pCount);
+            $('#out-base').text(`₹${totalBase.toLocaleString()}`);
+            $('#out-tax').text(`₹${tax.toLocaleString()}`);
+            $('#out-total').text(`₹${finalTotal.toLocaleString()}`);
+        });
+
+        /**
+         * LOGIC: UI Switching for Payment Methods
+         */
+        function switchMethod(method, element) {
+            $('.payment-method-item').removeClass('active');
+            $(element).addClass('active');
+
+            $('.method-form').addClass('d-none');
+            $(`#${method}-form`).removeClass('d-none');
+        }
+
+        /**
+         * LOGIC: Transaction Simulation
+         */
+        function processPayment() {
+            const btn = $('#mainPayBtn');
+            btn.html('<span class="spinner-border spinner-border-sm me-2"></span>CONTACTING BANK...');
+            btn.prop('disabled', true);
+
+            setTimeout(() => {
+                alert("Payment Successful! Your PNR: 4251678902 has been generated.");
+                window.location.href = "/pnr"; // Proper connection to PNR page
+            }, 2500);
+        }
+    </script>
+</body>
+</html>

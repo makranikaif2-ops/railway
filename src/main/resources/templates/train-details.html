@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Live Train Schedule | RailBook Premium</title>
+
+    <link rel="stylesheet" th:href="@{/css/bootstrap.min.css}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css"/>
+
+    <style>
+        /* --- DENSE CSS ARCHITECTURE --- */
+        :root {
+            --primary: #003580; --secondary: #ffb703; --success: #28a745;
+            --danger: #dc3545; --dark-blue: #001f4d; --bg-soft: #f4f7f6;
+            --border-color: #e2e8f0;
+        }
+
+        body { font-family: 'Poppins', sans-serif; background-color: var(--bg-soft); padding-top: 85px; }
+
+        /* Navigation Architecture */
+        .navbar { background: var(--primary) !important; box-shadow: 0 4px 12px rgba(0,0,0,0.1); border-bottom: 2px solid var(--secondary); }
+        .nav-link { font-weight: 500; color: #fff !important; text-transform: uppercase; font-size: 0.85rem; }
+
+        /* Train Info Header Logic */
+        .train-header-card {
+            background: linear-gradient(135deg, var(--primary), var(--dark-blue));
+            color: white; border-radius: 20px; padding: 40px; margin-bottom: 35px;
+            box-shadow: 0 10px 30px rgba(0,53,128,0.2); position: relative; overflow: hidden;
+        }
+        .train-header-card::after {
+            content: '\f238'; font-family: 'Font Awesome 6 Free'; font-weight: 900;
+            position: absolute; right: -20px; bottom: -20px; font-size: 10rem;
+            opacity: 0.1; color: white;
+        }
+
+        /* Route Stepper Logic */
+        .route-container { background: white; border-radius: 20px; padding: 30px; box-shadow: 0 10px 40px rgba(0,0,0,0.05); }
+        .station-row { position: relative; padding-left: 60px; padding-bottom: 30px; border-left: 3px solid #e9ecef; margin-left: 20px; transition: 0.3s; }
+        .station-row:last-child { border-left: 3px solid transparent; }
+        
+        .station-dot {
+            position: absolute; left: -11px; top: 0; width: 20px; height: 20px;
+            background: white; border: 4px solid #dee2e6; border-radius: 50%; z-index: 2;
+        }
+        .station-row.passed .station-dot { background: var(--success); border-color: #c3e6cb; }
+        .station-row.current .station-dot { 
+            background: var(--secondary); border-color: #ffeeba; 
+            box-shadow: 0 0 0 5px rgba(255,183,3,0.2); animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.2); } 100% { transform: scale(1); } }
+
+        /* Schedule Table Logic */
+        .table-custom { border-radius: 15px; overflow: hidden; }
+        .table-custom thead { background: var(--primary); color: white; }
+        .table-custom th { font-weight: 600; padding: 15px; font-size: 0.85rem; text-transform: uppercase; }
+        .table-custom td { padding: 15px; font-size: 0.9rem; vertical-align: middle; border-bottom: 1px solid #f1f4f8; }
+
+        /* Sidebar Stats */
+        .stats-sidebar { background: white; border-radius: 20px; padding: 25px; box-shadow: 0 10px 30px rgba(0,0,0,0.05); position: sticky; top: 110px; }
+        .info-pill { background: #f8faff; border-radius: 12px; padding: 15px; margin-bottom: 15px; border: 1px solid #edf2f7; }
+        
+        /* Master Footer */
+        footer { background: var(--dark-blue); color: #cbd5e0; padding: 80px 0 40px; margin-top: 80px; }
+        .footer-link { color: #a0aec0; text-decoration: none; font-size: 0.85rem; display: block; margin-bottom: 12px; transition: 0.3s; }
+        .footer-link:hover { color: #fff; padding-left: 8px; }
+    </style>
+</head>
+<body>
+
+    <nav class="navbar navbar-expand-lg navbar-dark fixed-top">
+        <div class="container">
+            <a class="navbar-brand fw-bold fs-3" th:href="@{/index}">
+                <i class="fas fa-train-subway text-warning me-2"></i>RAIL<span class="text-warning">BOOK</span>
+            </a>
+            <button class="navbar-toggler border-0" data-bs-toggle="collapse" data-bs-target="#detailNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="detailNav">
+                <ul class="navbar-nav mx-auto">
+                    <li><a class="nav-link" th:href="@{/index}">Home</a></li>
+                    <li><a class="nav-link" th:href="@{/search}">Find Trains</a></li>
+                    <li><a class="nav-link" th:href="@{/pnr}">PNR Status</a></li>
+                    <li><a class="nav-link active" th:href="@{/train-details}">Schedules</a></li>
+                </ul>
+                <div class="d-flex align-items-center gap-3">
+                    <a th:href="@{/profile}" class="text-white text-decoration-none">
+                        <img src="https://ui-avatars.com/api/?name=Tirth+Shah&background=ffb703&color=fff" class="rounded-circle border border-2 border-warning shadow" width="40">
+                    </a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container my-5">
+        
+        <div class="train-header-card animate__animated animate__fadeIn">
+            <div class="row align-items-center">
+                <div class="col-md-7">
+                    <span class="badge bg-warning text-dark fw-bold mb-3 px-3 py-2">LIVE TRACKING ACTIVE</span>
+                    <h1 class="display-5 fw-bold mb-1">MUMBAI RAJDHANI (12952)</h1>
+                    <p class="fs-5 opacity-75 mb-0">Ahmedabad Jn (ADI) <i class="fas fa-long-arrow-alt-right mx-2"></i> Mumbai Central (MMCT)</p>
+                </div>
+                <div class="col-md-5 text-md-end">
+                    <div class="h4 fw-bold mb-0">08 Feb 2026</div>
+                    <p class="mb-0 opacity-75">Service: Daily | Type: Rajdhani Express</p>
+                    <button class="btn btn-outline-light btn-sm mt-3 px-4 fw-bold" onclick="location.href='/search'">
+                        <i class="fas fa-ticket-alt me-2"></i>BOOK THIS TRAIN
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-4">
+            <div class="col-lg-8">
+                <div class="route-container animate__animated animate__fadeInUp">
+                    <h5 class="fw-bold mb-4 border-bottom pb-2">Full Route Schedule</h5>
+                    <div class="table-responsive">
+                        <table class="table table-custom">
+                            <thead>
+                                <tr>
+                                    <th>Station Name (Code)</th>
+                                    <th>Arrives</th>
+                                    <th>Departs</th>
+                                    <th>Platform</th>
+                                    <th>Distance</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr class="bg-light bg-opacity-50">
+                                    <td><div class="fw-bold">Ahmedabad Jn (ADI)</div></td>
+                                    <td>Starts</td>
+                                    <td class="fw-bold text-primary">22:10</td>
+                                    <td class="text-center">1</td>
+                                    <td>0 km</td>
+                                </tr>
+                                <tr>
+                                    <td><div class="fw-bold text-success">Vadodara Jn (BRC)</div></td>
+                                    <td>23:50</td>
+                                    <td class="fw-bold text-primary">23:55</td>
+                                    <td class="text-center">2</td>
+                                    <td>100 km</td>
+                                </tr>
+                                <tr>
+                                    <td><div class="fw-bold">Surat (ST)</div></td>
+                                    <td>01:40</td>
+                                    <td class="fw-bold text-primary">01:45</td>
+                                    <td class="text-center">3</td>
+                                    <td>230 km</td>
+                                </tr>
+                                <tr>
+                                    <td><div class="fw-bold">Borivali (BVI)</div></td>
+                                    <td>03:55</td>
+                                    <td class="fw-bold text-primary">03:57</td>
+                                    <td class="text-center">7</td>
+                                    <td>465 km</td>
+                                </tr>
+                                <tr class="bg-primary bg-opacity-10">
+                                    <td><div class="fw-bold text-primary">Mumbai Central (MMCT)</div></td>
+                                    <td>04:35</td>
+                                    <td class="fw-bold">Ends</td>
+                                    <td class="text-center">4</td>
+                                    <td>495 km</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-4">
+                <div class="stats-sidebar animate__animated animate__fadeInRight">
+                    <h5 class="fw-bold mb-4">Journey Highlights</h5>
+                    
+                    <div class="info-pill">
+                        <div class="small text-muted fw-bold">TOTAL DISTANCE</div>
+                        <div class="h4 fw-bold mb-0">495 Kilometers</div>
+                    </div>
+
+                    <div class="info-pill">
+                        <div class="small text-muted fw-bold">TOTAL DURATION</div>
+                        <div class="h4 fw-bold mb-0">06h 25m</div>
+                    </div>
+
+                    <div class="info-pill">
+                        <div class="small text-muted fw-bold">STOPS</div>
+                        <div class="h4 fw-bold mb-0">05 Major Stations</div>
+                    </div>
+
+                    <div class="info-pill">
+                        <div class="small text-muted fw-bold text-danger">DELAY STATUS</div>
+                        <div class="h5 fw-bold text-danger mb-0"><i class="fas fa-clock me-2"></i>Running On Time</div>
+                    </div>
+
+                    <hr>
+                    <h6 class="fw-bold mb-3">Amenities On-Board</h6>
+                    <div class="d-flex flex-wrap gap-2">
+                        <span class="badge bg-light text-dark border p-2"><i class="fas fa-utensils me-1 text-primary"></i> Catering</span>
+                        <span class="badge bg-light text-dark border p-2"><i class="fas fa-snowflake me-1 text-primary"></i> AC</span>
+                        <span class="badge bg-light text-dark border p-2"><i class="fas fa-plug me-1 text-primary"></i> Charging</span>
+                    </div>
+
+                    <button class="btn btn-primary w-100 fw-bold mt-4 py-2" onclick="location.href='/pnr'">
+                        CHECK MY LIVE STATUS
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        <div class="container">
+            <div class="row g-5">
+                <div class="col-lg-4">
+                    <h5 class="text-warning fw-bold mb-4">RAILBOOK PORTAL</h5>
+                    <p class="small opacity-75">Integrated Enterprise Railway Solutions for India. Fast, secure, and reliable travel planning at your fingertips since 2026.</p>
+                </div>
+                <div class="col-6 col-md-2">
+                    <h6 class="text-white fw-bold mb-4">RESOURCES</h6>
+                    <ul class="list-unstyled">
+                        <li><a th:href="@{/search}" class="footer-link">Search Trains</a></li>
+                        <li><a th:href="@{/pnr}" class="footer-link">PNR Status</a></li>
+                        <li><a th:href="@{/train-details}" class="footer-link">Schedules</a></li>
+                    </ul>
+                </div>
+                <div class="col-6 col-md-2">
+                    <h6 class="text-white fw-bold mb-4">USER AREA</h6>
+                    <ul class="list-unstyled">
+                        <li><a th:href="@{/profile}" class="footer-link">My Profile</a></li>
+                        <li><a th:href="@{/payment}" class="footer-link">Wallet</a></li>
+                        <li><a th:href="@{/booking}" class="footer-link">My Bookings</a></li>
+                    </ul>
+                </div>
+                <div class="col-6 col-md-2">
+                    <h6 class="text-white fw-bold mb-4">ACCOUNT</h6>
+                    <ul class="list-unstyled">
+                        <li><a th:href="@{/login}" class="footer-link">Sign In</a></li>
+                        <li><a th:href="@{/signup}" class="footer-link">Registration</a></li>
+                        <li><a th:href="@{/about}" class="footer-link">About Us</a></li>
+                    </ul>
+                </div>
+            </div>
+            <hr class="border-secondary mt-5 mb-4">
+            <div class="text-center small opacity-50">&copy; 2026 RailBook Portal | Designed for Excellence by Tirth Shah.</div>
+        </div>
+    </footer>
+
+    <script th:src="@{/js/jquery.min.js}"></script>
+    <script th:src="@{/js/bootstrap.min.js}"></script>
+
+    <script>
+        /**
+         * LOGIC: Live Tracking Simulation
+         * Highlights the current station based on time or mock logic.
+         */
+        $(document).ready(function() {
+            // Logic to highlight current running station
+            // Example: Marking BRC as current station
+            const currentStation = "BRC"; 
+            
+            $('.table-custom tbody tr').each(function() {
+                const stationText = $(this).find('td:first-child').text();
+                if(stationText.includes(currentStation)) {
+                    $(this).addClass('bg-warning bg-opacity-25');
+                    $(this).find('td:first-child div').append(' <span class="badge bg-danger ms-2 animate__animated animate__flash animate__infinite">TRAIN HERE</span>');
+                }
+            });
+        });
+    </script>
+</body>
+</html>
